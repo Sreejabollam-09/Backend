@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Checkout Process</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #b0e0e6; padding: 20px; }
+        .checkout-box { max-width: 450px; margin: 40px auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: #8519c9; margin-top: 0; }
+        .summary-banner { background: #f9f9f9; padding: 15px; border-radius: 5px; font-size: 1.1em; margin-bottom: 20px; text-align: center; border-left: 5px solid #8519c9; }
+        select, input { width: 100%; padding: 10px; margin: 8px 0 18px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        .pay-btn { width: 100%; padding: 12px; background: #8519c9; color: white; border: none; border-radius: 5px; font-weight: bold; font-size: 1.1em; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="checkout-box">
+    <h2>Secure Gateway Settlement</h2>
+    <div class="summary-banner">
+        Amount Due Settlement: <strong>$<span id="total-payable-string">0</span></strong>
+    </div>
+
+    <label>Payment Selection Protocol</label>
+    <select id="payment-method">
+        <option value="Credit Card">Credit Card</option>
+        <option value="Debit Card">Debit Card</option>
+        <option value="PayPal">PayPal</option>
+        <option value="UPI">Net Banking / UPI</option>
+    </select>
+
+    <label>Cardholder Name</label>
+    <input type="text" id="card-name" placeholder="Bollam Sreeja">
+
+    <label>Card Number details</label>
+    <input type="text" id="card-num" placeholder="4111 2222 3333 4444">
+
+    <button class="pay-btn" onclick="submitPaymentPipeline()">Authorize Transaction</button>
+</div>
+
+<script>
+    const finalAmount = localStorage.getItem('checkoutAmount') || 0;
+    document.getElementById('total-payable-string').innerText = finalAmount;
+
+    async function submitPaymentPipeline() {
+        const userId = localStorage.getItem('userId');
+        const paymentMethod = document.getElementById('payment-method').value;
+
+        if(!userId) { alert('User profile tracking failure.'); return; }
+
+        try {
+            const res = await fetch('/api/payments/checkout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    userId,
+                    amount: Number(finalAmount),
+                    paymentMethod
+                })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                alert(`Order processing success!\nTransaction Reference: ${data.transactionId}`);
+                localStorage.removeItem('checkoutAmount');
+                window.location.href = 'catalog.html'; // Return to store home root
+            } else { alert('Pipeline core processing declined: ' + data.message); }
+        } catch (err) { console.error(err); }
+    }
+</script>
+</body>
+</html>

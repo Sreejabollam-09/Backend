@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Commerce Hub</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 50px;
+            background-color: lightblue;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        .toggle-link {
+            color: #0066cc;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .error-msg {
+            color: red;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        .hidden {
+            display: none;
+        }
+        h1{
+            text-align: center;
+            color:rgb(133, 25, 201);
+        }
+        h2{
+            text-align: center;
+            color:darkslategrey;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+         <h1>E-Commerce Platform</h1>
+         
+        <div id="signup-view">
+            <h2>Sign Up</h2>
+            <div id="signup-error" class="error-msg"></div>
+            <form onsubmit="handleSignUp(event)">
+                <label for="signup-username">Username:</label><br>
+                <input type="text" id="signup-username" required><br><br>
+                
+                <label for="signup-password">Password:</label><br>
+                <input type="password" id="signup-password" required><br><br>
+                
+                <button type="submit">Sign Up</button>
+            </form>
+            <p>Already have an account? <span class="toggle-link" onclick="showView('login-view')">Log in</span></p>
+        </div>
+
+        <div id="login-view" class="hidden">
+            <h2>Login</h2>
+            <div id="login-error" class="error-msg"></div>
+            <form onsubmit="handleLogin(event)">
+                <label for="login-username">Username:</label><br>
+                <input type="text" id="login-username" required><br><br>
+                
+                <label for="login-password">Password:</label><br>
+                <input type="password" id="login-password" required><br><br>
+                
+                <button type="submit">Login</button>
+            </form>
+            <p>Don't have an account? <span class="toggle-link" onclick="showView('signup-view')">Sign up</span></p>
+        </div>
+
+        <div id="home-view" class="hidden">
+            <h2>Welcome to the Home Page</h2>
+            <p>You are successfully logged in!</p>
+            <hr>
+            <h3>Connected Backend Status:</h3>
+            <ul>
+                <li><strong>User Data:</strong> Verified (user_model.js)</li>
+                <li><strong>Catalog:</strong> Ready (product_model.js)</li>
+                <li><strong>Your Cart:</strong> Syncing (cart_model.js)</li>
+                <li><strong>Checkout:</strong> Active (payment_model.js)</li>
+            </ul>
+            <br>
+            <button onclick="handleLogout()">Log Out</button>
+            <hr>
+    <h3>Product Catalog</h3>
+    <div id="product-list" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
+        </div>
+        </div>
+
+    </div>
+
+    <script>
+        function showView(viewId) {
+            document.getElementById('signup-view').classList.add('hidden');
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('home-view').classList.add('hidden');
+            
+            document.getElementById(viewId).classList.remove('hidden');
+        }
+
+        async function handleSignUp(event) {
+            event.preventDefault();
+            const usernameInput = document.getElementById('signup-username').value;
+            const passwordInput = document.getElementById('signup-password').value;
+            const errorDiv = document.getElementById('signup-error');
+            errorDiv.innerText = ""; 
+
+            try {
+                const response = await fetch('/api/user/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: usernameInput, password: passwordInput })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert("Account created successfully! Please log in.");
+                    showView('login-view');
+                    loadProducts();
+                } else {
+                    errorDiv.innerText = data.message || "Sign up failed.";
+                }
+            } catch (err) {
+                errorDiv.innerText = "Error connecting to server.";
+            }
+        }
+
+        async function handleLogin(event) {
+            event.preventDefault();
+            const usernameInput = document.getElementById('login-username').value;
+            const passwordInput = document.getElementById('login-password').value;
+            const errorDiv = document.getElementById('login-error');
+            errorDiv.innerText = "";
+
+            try {
+                // FIXED: Changed from /api/auth/login to /api/user/login
+                const response = await fetch('/api/user/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: usernameInput, password: passwordInput })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    showView('home-view');
+                } else {
+                    errorDiv.innerText = data.message || "Invalid credentials.";
+                }
+            } catch (err) {
+                errorDiv.innerText = "Error connecting to server.";
+            }
+        }
+
+        async function handleLogout() {
+            try {
+                const response = await fetch('/api/user/logout', { method: 'POST' });
+                showView('login-view');
+            } catch (err) {
+                showView('login-view'); 
+            }
+        }
+        async function loadProducts() {
+    const productList = document.getElementById('product-list');
+    productList.innerHTML = "<p>Loading products...</p>";
+
+    try {
+        const response = await fetch('/api/products');
+        const products = await response.json();
+
+        productList.innerHTML = ""; // Clear loader
+
+        if (products.length === 0) {
+            productList.innerHTML = "<p>No products available in shop right now.</p>";
+            return;
+        }
+
+        products.forEach(product => {
+            const productCard = document.createElement('div');
+            productCard.style = "border: 1px solid #ccc; padding: 15px; border-radius: 5px; background: #fafafa; text-align: center;";
+            productCard.innerHTML = `
+                <h4>${product.name}</h4>
+                <p>${product.description || 'No description available'}</p>
+                <p><strong>$${product.price}</strong></p>
+                <button onclick="addToCart('${product._id}')" style="background-color: rgb(133, 25, 201); color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer;">Add to Cart</button>
+            `;
+            productList.appendChild(productCard);
+        });
+    } catch (err) {
+        productList.innerHTML = "<p>Error loading products.</p>";
+    }
+}
+
+// Placeholder for the next feature step
+function addToCart(productId) {
+    alert("Adding product item " + productId + " to cart!");
+}
+    </script>
+</body>
+</html>
